@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Manager</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 380px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .title {
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        h2 {
+            margin: 10px 0;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button.main-btn {
+            width: 100%;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        button.main-btn:hover {
+            background: #5a67d8;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+
+        li {
+            background: #f4f4f4;
+            margin: 6px 0;
+            padding: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .actions button {
+            margin-left: 5px;
+            padding: 5px 8px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .edit-btn {
+            background: #facc15;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+        }
+
+        .empty {
+            text-align: center;
+            color: gray;
+            margin-top: 10px;
+        }
+
+        .success {
+            text-align: center;
+            color: green;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="title">🎓 Student Manager</div>
+
+    <h2>Add / Edit Student</h2>
+
+    <input type="text" id="name" placeholder="Enter Name">
+    <input type="number" id="age" placeholder="Enter Age">
+
+    <button class="main-btn" onclick="addStudent()">Save Student</button>
+
+    <p id="msg" class="success"></p>
+
+    <h2>Student List</h2>
+    <ul id="list"></ul>
+</div>
+
+<script>
+let editId = null;
+
+async function addStudent() {
+    const name = document.getElementById('name').value;
+    const age = document.getElementById('age').value;
+
+    if (!name || !age) {
+        alert("Please enter all fields");
+        return;
+    }
+
+    if (editId) {
+        // ✏️ Update
+        await fetch(`/students/${editId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, age })
+        });
+
+        showMessage("Student updated successfully ✅");
+        editId = null;
+
+    } else {
+        // ➕ Add
+        await fetch('/students', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, age })
+        });
+
+        showMessage("Student added successfully 🎉");
+    }
+
+    document.getElementById('name').value = '';
+    document.getElementById('age').value = '';
+
+    getStudents();
+}
+
+async function deleteStudent(id) {
+    await fetch(`/students/${id}`, {
+        method: 'DELETE'
+    });
+
+    showMessage("Student deleted ❌");
+    getStudents();
+}
+
+function editStudent(student) {
+    document.getElementById('name').value = student.name;
+    document.getElementById('age').value = student.age;
+    editId = student.id;
+}
+
+async function getStudents() {
+    const res = await fetch('/students');
+    const data = await res.json();
+
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+
+    if (data.length === 0) {
+        list.innerHTML = "<p class='empty'>No students added yet 🚫</p>";
+        return;
+    }
+
+    data.forEach(student => {
+        const li = document.createElement('li');
+
+        li.innerHTML = `
+            <span>${student.name} (${student.age})</span>
+            <div class="actions">
+                <button class="edit-btn" onclick='editStudent(${JSON.stringify(student)})'>✏️</button>
+                <button class="delete-btn" onclick='deleteStudent(${student.id})'>❌</button>
+            </div>
+        `;
+
+        list.appendChild(li);
+    });
+}
+
+function showMessage(message) {
+    const msg = document.getElementById('msg');
+    msg.textContent = message;
+
+    setTimeout(() => {
+        msg.textContent = '';
+    }, 2000);
+}
+
+getStudents();
+</script>
+
+</body>
+</html>
